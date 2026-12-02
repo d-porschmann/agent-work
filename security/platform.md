@@ -35,6 +35,14 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   version (`11.4.14`), cms, iws and zloket use a range (`^11.3`, `^10.3`).
   With an exact pin a security update also needs a `composer.json` change.
   [verified 2026-12-02: composer.json of those satellites]
+- Drupal core does not register Symfony's `ObjectNormalizer`; our own
+  modules do (`ikwilstarten_api`, `crd_serializers`, `servicenow`). So a
+  Symfony serializer advisory about `ObjectNormalizer` reaches us through
+  our own code, not through core REST or JSON:API. None of that code has
+  properties typed as `UploadedFile` or another `\SplFileInfo` subclass, so
+  GHSA-h38r-xrmh-cwhr is not exploitable here.
+  [verified 2026-12-02: grep core, modules/acerta, modules/custom in all 8
+  local checkouts, not per live tag] [team candidate]
 
 ## Open questions
 
