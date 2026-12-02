@@ -73,9 +73,22 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
 
 ## Local testing
 
-- Every satellite has `bash/updates/update_local.sh`, to run after pulling
-  new code: `ddev exec ./bash/updates/update_local.sh`.
-  [verified 2026-12-02: file exists in all 7, contents not reviewed yet]
+- Every satellite (and activity-api) has `ddev dupdate`. Always use that
+  command, never call the script behind it directly. Use it whenever the
+  local database is out of step with the code, and always right after a
+  database import. It runs updb, imports config_ignore and the split
+  configs first, then `cim`, deploy hooks and translations, which plain
+  `drush deploy` skips. iwp-rabbitmq and iwp-servicebus do not have it.
+  [verified 2026-12-02: .ddev/commands/web/dupdate identical in all 8
+  (calls bash/updates/update_local.sh), David]
+- When David says "update my projects", he means per project:
+  `git fetch && git pull`, then `ddev composer install && ddev drush cr`.
+  Run `ddev restart` first when `.ddev/config.yaml` changed in the pull.
+  [verified 2026-12-02: David]
+- Local database dumps of test environments live in
+  `~/databases/import-ddev/` as `<site>-tst-2-<id>.sql.gz.zip`. Unzip
+  first, then `ddev import-db --file=<file>.sql.gz`, then `ddev dupdate`.
+  [verified 2026-12-02: zloket dump, given by David]
 
 ## Dependency updates
 
@@ -121,4 +134,3 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
 
 ## Open questions
 
-- What does `update_local.sh` do exactly, and is it the same everywhere?

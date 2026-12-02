@@ -160,11 +160,18 @@ or PSA appears in the drupal.org feeds. David is not watching then, so:
 
 Only when David asks, and only locally:
 
-- Per satellite and per code line, following `deploy/platform.md`: a v1
-  fix branches from `develop`, a v2 fix from `develop-2`, pnp only has
-  `develop`, cms and activity-api only `main`. Use branch
-  `feature/<TICKET>-v1` / `-v2` when David gives a ticket, ask for one when
-  he does not.
+- A security fix for production is a hotfix, like every other fix that
+  cannot wait for the normal release. Follow the hotfix flow in
+  "Deploying" of `deploy/platform.md`: branch `hotfix/<TICKET>` from the
+  release tag that runs on production now, never from `develop` or
+  `develop-2`. Ask David for the ticket, the approach can differ per
+  security Wednesday. Production only gets it after approval from Jan,
+  which David arranges.
+- A fix that may wait for the normal release follows the code lines in
+  `deploy/platform.md`: a v1 fix branches from `develop`, a v2 fix from
+  `develop-2`, pnp only has `develop`, cms and activity-api only `main`.
+  Use branch `feature/<TICKET>-v1` / `-v2` when David gives a ticket, ask
+  for one when he does not.
 - Work inside ddev: `ddev composer ...`, `ddev drush updb -y`,
   `ddev drush cr`.
 - Follow the patch steps of the skill. Stop after the local check, list the

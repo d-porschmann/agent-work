@@ -59,7 +59,8 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   a pull request on both lines for each satellite that has both: `crd`,
   `iws`, `oea` and `zloket`. The v2 fix gets branch `feature/<TICKET>-v2`
   from `develop-2`. In DRUPAL-5059 the v2 fix for `iws` and `zloket` was
-  forgotten at first. [verified 2026-12-01: git branches, DRUPAL-5059]
+  forgotten at first. This is for fixes that follow the normal release. A
+  hotfix for production starts from the production tag, see "Deploying". [verified 2026-12-01: git branches, DRUPAL-5059]
   [team candidate]
 - Exceptions: pnp has no `develop-2`, its only line is `develop`, which
   deploys to `prd-2`. cms and activity-api only have `main`. trx still has
@@ -76,6 +77,38 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   the prd-2 tag on 2026-12-01). [verified 2026-12-01: deploy-facts.py trx --envs]
 
 ## Deploying
+
+- Nothing goes to production without approval from Jan. This also holds
+  for security fixes. Agents never start, propose to start or prepare a
+  production deploy as if approval were given.
+  [verified 2026-12-02: David] [team candidate]
+- Every hotfix (any fix that must reach production before the next normal
+  release, not only security fixes) works the same way: it starts from the
+  release tag that runs on production now (`deploy-facts.py <project>
+  --envs`, the "Production" column), never from `develop` or `develop-2`.
+  Those branches hold unreleased work that would then go live with it. The
+  approach per security Wednesday can differ and is decided on the day,
+  but the start point is always the production tag.
+  [verified 2026-12-02: David] [team candidate]
+- The documented hotfix flow, same for v1 and v2:
+  1. `git checkout <prod tag>`, then `git checkout -b hotfix/<JIRA-TICKET>`.
+  2. When there is no release branch yet, create it from the same prod tag:
+     `release/<MONTH-YEAR>` (for example `release/DECEMBER-2026`).
+  3. Open a PR against the release branch, and a second PR against
+     `develop` / `develop-2` so it is tested on tst.
+  4. Tag the release branch, deploy that tag to acc, test, then to prd.
+  5. Merge the release branch back into `develop` / `develop-2`.
+  [verified 2026-12-02: https://acerta.atlassian.net/wiki/spaces/DRUPAL/pages/871366871,
+  updated 2026-07-16]
+- In practice the names vary. trx 2.0.6 and oea 3.3.56 were made this way
+  but with the release branch named `hotfix/<what>-from-<tag>` (for example
+  `hotfix/translation-fixes-from-2.0.5`) and ticket branches
+  `feature/<TICKET>-hotfix` merged into it. The PR of the same ticket
+  branch to `develop-2` (trx #1175, oea #1183) is still open, so the merge
+  back was not done there. Several `hotfix/php` branches went straight into
+  `develop` / `develop-2`, which is not the documented flow. Follow the
+  Confluence names unless the team agrees otherwise.
+  [verified 2026-12-02: git merge-base and tags in trx and oea, PR lists]
 
 - Deploys to acc and prd are manual `workflow_dispatch` runs ("D02", "D03")
   with a git tag as `version` and a `deploy-type`: `schema-deploy` (default)

@@ -9,6 +9,22 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
 
 ## Mitigations
 
+- SA-CORE-2026-017 and -019 go through `/core/install.php`. nginx blocks
+  that path (`location ^~ /core/install.php { return 404; }`) in the live
+  tags of cms (2.1.6), trx (2.0.21) and pnp (1.0.6), not yet in iws
+  (5.27.7), zloket (4.25.6), crd, oea and activity-api. iws and zloket have
+  the rule on `develop-2` only. crd and oea use the nginx config of the base
+  image `nginx-hardened`, which does not block it up to 3.1.14. Whether
+  Front Door or F5 blocks it is unknown, see `infra/platform.md`.
+  [verified 2026-12-02: docker/nginx/fastcgi.conf per live tag,
+  docker-base-images nginx-hardened/fastcgi.conf@3.1.14]
+- The WAF blocks `install.php` and `update.php`. Which hosts it covers is
+  not known yet. Internal hostnames (`*.iwsz.acerta.io`) do not pass
+  Front Door, so the WAF probably does not protect access from inside the
+  network; nginx does.
+  [verified 2026-12-02: confirmed to David, scope not confirmed]
+  [hypothesis: internal traffic bypasses the WAF]
+
 ## Checking and patching
 
 - `drush pm:security` no longer exists in Drush 13. `composer audit`

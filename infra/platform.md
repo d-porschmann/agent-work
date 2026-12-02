@@ -45,9 +45,10 @@ Systems checked: none.
 ## Open questions
 
 - Which WAF rules are active in blocking mode for the satellites, on Front
-  Door and/or F5, and can the team ask for a temporary rule (for example
-  blocking `/core/install.php`) after a security advisory? Ask: I&P
-  Infrastructuur (Confluence space IPOSTEAM).
+  Door and/or F5? Known so far: `install.php` and `update.php` are blocked
+  [verified 2026-12-02: confirmed to David]. Still open: on which layer,
+  for which hosts, and does it also cover the internal hostnames? Ask:
+  I&P Infrastructuur (Confluence space IPOSTEAM).
 - `oea.acerta.be` and `crd.acerta.be` (`ingress_hostname_public` in the
   values files) do not resolve in public DNS. Are these apps internal only,
   or published under another name?
