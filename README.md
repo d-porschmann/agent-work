@@ -1,7 +1,7 @@
 # agent-work
 
-My own AI instructions for work at Acerta. Local only, no remote, because
-it holds work information. Personal rules that are not tied to work live in
+My own AI instructions for work at Acerta. Private repository, because it
+holds work information. Personal rules that are not tied to work live in
 `~/agent-system`.
 
 ## How it is linked
@@ -97,6 +97,10 @@ facts script when part of the knowledge can be read from files.
   something is new): every 15 minutes it reads the drupal.org core, contrib
   and PSA feeds. Only for a new item it starts the `security` agent, which
   writes `~/security/<date>-briefing.md` and never patches.
+- Automations belong to the folder of the session that created them, and
+  `automation.list` only shows those of the current folder. To see them
+  all: `opencode api get "/api/experimental/automation?location[directory]=<folder>"`.
+  [verified 2026-12-02: automation.list in ~/projects against the API]
 - Every agent in `~/projects` must ask before starting a workflow or
   changing a deploy, cluster or secret (`permissions` in
   `opencode/opencode.jsonc`).
