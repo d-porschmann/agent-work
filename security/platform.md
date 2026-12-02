@@ -49,9 +49,22 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   us; a flaw there would come from our own code.
   [verified 2026-12-02: composer.lock of every live, acc and tst ref of all
   8 satellites]
+- `drupal/webhook_receiver` is pulled in by the `composer.json` of
+  `pnp_client`, but `pnp_client` stopped using it in 1.0.0 (commit
+  `397a5b1`); the P&P webhook now goes through `/api/v1/notify`. The module
+  is enabled in crd and iws, but no module registers a webhook plugin, so
+  advisories for it do not hit us in practice. Cleanup: drop the dependency
+  from `pnp_client` and uninstall it in crd and iws.
+  [verified 2026-12-02: pnp_client git log, core.extension.yml per live ref,
+  grep for WebhookReceiverPluginAnnotation]
 
 ## Open questions
 
+- `/api/v1/notify` in `pnp_client` (`_access: 'TRUE'`) checks no token,
+  although the comment in `pnp_client.routing.yml` says it does. Anyone who
+  knows the URL can queue sync jobs. Does Front Door, F5 or the network
+  shield this path?
+  [verified 2026-12-02: NotifyController::process() in pnp_client 1.7.21]
 - Are the old v1 environments (`prd`, `acc`) of satellites that already run
   live on `prd-2` still reachable from the internet? They still get
   deploys and run older core versions.
