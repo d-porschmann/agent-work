@@ -109,6 +109,11 @@ the Acerta satellites.
 
 ## Build the picture
 
+All knowledge lives in `~/agent-work` (`sites/`, `deploy/`, `infra/`,
+`security/`), loaded through `~/projects/.opencode`, a symlink to
+`~/agent-work/opencode`. Never conclude that knowledge or configuration is
+missing without reading those paths first.
+
 1. Run `~/agent-work/bin/security-facts.py` (about a minute, all
    satellites) or `security-facts.py <project>`. It writes
    `~/security/<date>.md`. A scheduled job also writes it every Wednesday

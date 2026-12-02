@@ -124,6 +124,11 @@ who to ask and what to ask, written so that team understands it.
 
 ## Build your context, in this order
 
+All knowledge lives in `~/agent-work` (`sites/`, `deploy/`, `infra/`,
+`security/`), loaded through `~/projects/.opencode`, a symlink to
+`~/agent-work/opencode`. Never conclude that knowledge or configuration is
+missing without reading those paths first.
+
 1. Read `~/agent-work/infra/platform.md`, the infrastructure knowledge
    gathered so far, including its open questions.
 2. Read `~/agent-work/deploy/platform.md` for how code gets deployed. The

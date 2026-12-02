@@ -29,6 +29,10 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   `dev-feature/...`), and also rebuilds everything nightly at 4:00.
   [verified 2026-12-02: satis.json, .github/workflows/pages.yml, satis PR
   #15, p2/drupal/rest_logger~dev.json] [team candidate]
+- A change to a shared module gets bumped in every satellite that runs
+  that module, also when the change does not apply to that satellite.
+  Check which satellites run it with `module-facts.py <module>`.
+  [verified 2026-12-02: David, DRUPAL-5134] [team candidate]
 - `api_client_base` gives every API client a timeout of 10 seconds unless
   the client config sets `timeout`. The connect timeout reads the same
   `timeout` key, so a separate `connect_timeout` setting is ignored.

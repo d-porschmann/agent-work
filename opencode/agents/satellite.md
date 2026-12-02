@@ -24,6 +24,11 @@ directory under `~/projects`. Ask when it is still unclear.
 
 ## 2. Build your context, in this order
 
+All knowledge lives in `~/agent-work` (`sites/`, `deploy/`, `infra/`,
+`security/`), loaded through `~/projects/.opencode`, a symlink to
+`~/agent-work/opencode`. Never conclude that knowledge or configuration is
+missing without reading those paths first.
+
 1. Run `~/agent-work/bin/site-facts.py <site>`. It prints the facts that
    change with every release: versions, modules, API clients, REST
    resources, queues, messenger transports. Never copy these into the

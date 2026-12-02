@@ -134,6 +134,11 @@ and the exact inputs (tag, deploy type), and let him start it.
 
 ## Build your context, in this order
 
+All knowledge lives in `~/agent-work` (`sites/`, `deploy/`, `infra/`,
+`security/`), loaded through `~/projects/.opencode`, a symlink to
+`~/agent-work/opencode`. Never conclude that knowledge or configuration is
+missing without reading those paths first.
+
 1. Read `~/agent-work/deploy/platform.md`, the knowledge shared by all
    satellites, and `~/agent-work/deploy/<project>.md` when it exists.
 2. Run `~/agent-work/bin/deploy-facts.py <project>` for one satellite, add
