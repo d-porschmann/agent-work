@@ -234,6 +234,50 @@ def github_section(since):
 
 # Local work
 
+def git_repositories():
+    """Project checkouts plus the module repositories inside them."""
+    for project in sorted(PROJECTS.iterdir()):
+        if not (project / ".git").exists():
+            continue
+        yield project.name, project
+        acerta = project / "docroot" / "modules" / "acerta"
+        for module in sorted(acerta.iterdir()) if acerta.is_dir() else []:
+            if (module / ".git").exists():
+                yield module.name, module
+
+
+def my_work_section(since, until):
+    """Commits by me in the period, per repository, and whether they reached
+    a remote branch (pushed)."""
+    authors = [run(["git", "config", "--global", "user.email"]) or "", "d-porschmann"]
+    author_args = [f"--author={a}" for a in authors if a]
+    seen, lines = set(), []
+    for name, path in git_repositories():
+        output = run(["git", "-C", str(path), "log", "--all", "--no-merges", *author_args,
+                      f"--since={since} 00:00", f"--until={until} 00:00", "--format=%H%x09%s"])
+        commits = [line.split("\t", 1) for line in (output or "").splitlines()]
+        # The same module repository sits in several projects, count it once.
+        commits = [(sha, subject) for sha, subject in commits if sha not in seen]
+        if not commits:
+            continue
+        seen.update(sha for sha, _ in commits)
+        unpushed = [sha for sha, _ in commits
+                    if not run(["git", "-C", str(path), "branch", "-r", "--contains", sha])]
+        branches = (run(["git", "-C", str(path), "branch", "--contains", commits[0][0],
+                         "--format=%(refname:short)"]) or "").splitlines()
+        branches = [b for b in branches if not b.startswith("(")]
+        merged = [b for b in branches if b in MAIN_BRANCHES]
+        where = ", ".join([b for b in branches if b not in MAIN_BRANCHES][:2]) or "no local branch"
+        if merged:
+            where += f", already in {merged[0]}"
+        pushed = "all pushed" if not unpushed else f"{len(unpushed)} not pushed"
+        subjects = list(dict.fromkeys(subject for _, subject in commits))
+        shown = "; ".join(subjects[:3]) + (f"; +{len(subjects) - 3} more" if len(subjects) > 3 else "")
+        count = f"{len(commits)} commit{'s' if len(commits) > 1 else ''}"
+        lines.append(f"- **{name}** ({where}): {count}, {pushed}. {shown}")
+    return [f"## My work from {since} until {until}\n"] + (lines or ["- no commits"])
+
+
 def local_section():
     lines = ["## Local work in progress\n"]
     for project in sorted(PROJECTS.iterdir()):
@@ -278,8 +322,8 @@ def main():
         if "--days" in sys.argv else previous_workday(today)
 
     sections = [f"# Standup {today}\n", f"Looking back to {since}.\n"]
-    for build in (lambda: jira_section(since, today), lambda: github_section(since), local_section,
-                  coverage_section):
+    for build in (lambda: my_work_section(since, today), lambda: jira_section(since, today),
+                  lambda: github_section(since), local_section, coverage_section):
         try:
             sections += build() + [""]
         except Exception as error:  # One failing source should not block the rest.

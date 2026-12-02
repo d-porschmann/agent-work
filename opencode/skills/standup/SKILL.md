@@ -11,6 +11,9 @@ description: Morning standup for David. Summarizes the Jira sprint, his tickets,
 2. Read the report. Do not paste it back, David can open it himself.
 3. Give a short summary in Dutch, in this order, and only what needs
    attention:
+   - **Gisteren gedaan**: two or three lines at most, per ticket rather than
+     per repository (one ticket often touches many repositories). Mention
+     commits that are not pushed yet.
    - **Jouw tickets**: status, and what the next step is for each.
    - **Blokkerend**: failed runs on `develop-2`, `develop` or `main`, with
      the likely cause in one line. Group repeating failures (for example the
