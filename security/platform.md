@@ -43,6 +43,12 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   GHSA-h38r-xrmh-cwhr is not exploitable here.
   [verified 2026-12-02: grep core, modules/acerta, modules/custom in all 8
   local checkouts, not per live tag] [team candidate]
+- No satellite uses a contrib login module (`openid_connect`, `samlauth`,
+  `cas`). OpenID Connect goes through our own `openid_connect_api_client`
+  in `modules/acerta`, so contrib advisories about login modules do not hit
+  us; a flaw there would come from our own code.
+  [verified 2026-12-02: composer.lock of every live, acc and tst ref of all
+  8 satellites]
 
 ## Open questions
 
