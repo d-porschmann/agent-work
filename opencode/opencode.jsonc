@@ -1,0 +1,61 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // The ai-toolkit sync script links the team instructions as "agents.md"
+  // in lower case, but OpenCode only looks for "AGENTS.md". This loads the
+  // team file anyway. Remove it once ai-toolkit creates "AGENTS.md".
+  "instructions": ["agents.md"],
+  // Safety net for every agent in work projects: anything that starts a
+  // workflow or changes a deploy, cluster or secret needs David's approval.
+  // Agents can make this stricter in their own file, not looser by accident.
+  "permissions": [
+    { "action": "shell", "resource": "*gh workflow run*", "effect": "ask" },
+    { "action": "shell", "resource": "*gh run rerun*", "effect": "ask" },
+    { "action": "shell", "resource": "*gh run cancel*", "effect": "ask" },
+    { "action": "shell", "resource": "*gh secret*", "effect": "ask" },
+    { "action": "shell", "resource": "*helm upgrade*", "effect": "ask" },
+    { "action": "shell", "resource": "*helm install*", "effect": "ask" },
+    { "action": "shell", "resource": "*helm uninstall*", "effect": "ask" },
+    { "action": "shell", "resource": "*helm rollback*", "effect": "ask" },
+    { "action": "shell", "resource": "*kubectl apply*", "effect": "ask" },
+    { "action": "shell", "resource": "*kubectl delete*", "effect": "ask" },
+    { "action": "shell", "resource": "*kubectl edit*", "effect": "ask" },
+    { "action": "shell", "resource": "*kubectl patch*", "effect": "ask" },
+    { "action": "shell", "resource": "*kubectl scale*", "effect": "ask" },
+    { "action": "shell", "resource": "*kubectl rollout*", "effect": "ask" }
+  ],
+  "mcp": {
+    "servers": {
+      // Grafana, read only, to look up logs and metrics of the environments.
+      // URL and token come from ~/.grafana-env, loaded by ~/.zshrc.
+      // Installed once with: uv tool install mcp-grafana
+      // Update with: uv tool upgrade mcp-grafana
+      // Off: there is no service account token yet, and Grafana logs in
+      // through Microsoft, which mcp-grafana cannot use.
+      "grafana": {
+        "type": "local",
+        "disabled": true,
+        "command": [
+          "mcp-grafana",
+          "--disable-write",
+          "--enabled-tools",
+          "search,datasource,dashboard,loki,prometheus,elasticsearch,azuremonitor,navigation,user"
+        ],
+        "environment": {
+          "GRAFANA_URL": "{env:GRAFANA_URL}",
+          "GRAFANA_SERVICE_ACCOUNT_TOKEN": "{env:GRAFANA_SERVICE_ACCOUNT_TOKEN}"
+        }
+      }
+    }
+  },
+  // Adds ~/agent-work/sites/_platform.md to every session, and
+  // ~/agent-work/sites/<project>.md to every session in that project.
+  "plugins": [
+    {
+      "package": "/home/dporschm/agent-system/plugins/project-knowledge",
+      "options": {
+        "directories": ["~/agent-work/sites"],
+        "files": ["~/agent-work/sites/_platform.md"]
+      }
+    }
+  ]
+}

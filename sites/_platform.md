@@ -1,0 +1,124 @@
+# Platform (shared by all satellites)
+
+Knowledge that applies to every Drupal satellite, not to one project.
+Loaded in every session under `~/projects`. Knowledge for one satellite
+goes in `sites/<project>.md`, deploy knowledge in `deploy/platform.md`.
+Name the exceptions when something does not hold everywhere. The standup
+reports every satellite in `~/projects` that is missing from the line
+below. Keep it on one line, the script reads it.
+
+Satellites checked: cms, crd, iws, oea, pnp, trx, zloket.
+
+Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
+
+## Shared modules
+
+- Shared modules follow a fixed pattern: repository
+  `drupal-<module-with-hyphens>` in the Acerta-Starters-en-Zelfstandigen
+  GitHub organisation, composer package `drupal/<module>` (not `acerta/`)
+  served through Satis, placed in `docroot/modules/acerta/` through
+  `installer-paths` in `composer.json`. Project specific modules live in
+  `docroot/modules/custom`. Exception: `webform_alter` lives in
+  `drupal-webform_alter`.
+  [verified 2026-12-02: composer.json of all 7 satellites, composer
+  remotes of all 56 modules in OEA] [team candidate]
+- A new module must first be added to `satis.json` in the satis
+  repository, under both `repositories` and `require`, through a PR.
+  `trigger_satis.yaml` in a module only rebuilds entries that already exist
+  there. Satis publishes tags and every branch (`dev-main`,
+  `dev-feature/...`), and also rebuilds everything nightly at 4:00.
+  [verified 2026-12-02: satis.json, .github/workflows/pages.yml, satis PR
+  #15, p2/drupal/rest_logger~dev.json] [team candidate]
+- `api_client_base` gives every API client a timeout of 10 seconds unless
+  the client config sets `timeout`. The connect timeout reads the same
+  `timeout` key, so a separate `connect_timeout` setting is ignored.
+  [verified 2026-12-02: CommonClientConfigurationTrait.php lines 36-37 in
+  4.3.0 and 4.4.6]
+- KBO lookups go browser > `POST /api/cbe/consult/entity` (`kbo_rest`) >
+  `kbo` service > `{{api_gateway_base_uri}}/WSConsultKBO/8.0/`. Successful
+  replies are cached for 10 minutes per enterprise number. KBO errors log in
+  channel `cbe`. `kbo_rest` runs in oea, trx, iws and zloket.
+  [verified 2026-12-02: ConsultKBOService.php line 93 in kbo 2.3.1 to
+  3.0.6, kbo.services.yml, composer.lock]
+
+## Configuration per environment
+
+- Config splits per environment: `local`, `test`, `accept`, `production`
+  (iws uses `tst`, `acc`, `prd`). Enabling a module on some environments
+  only goes through the `module:` list of that split. PNP has no splits.
+  [verified 2026-12-02: config/sync of all 7 satellites]
+- API connection settings per environment (API gateway, CRD client,
+  messenger transports, OpenID) live in the `acerta_apis_<env>` splits.
+  cms has no `acerta_apis_local`.
+  [verified 2026-12-02: config/sync and config/splits]
+
+## Queues and messages
+
+- The `crd` messenger transports (`crd`, `crd_consumer_1` to `_4`) use
+  RabbitMQ locally (`amqp+bunny:` DSN, trx uses plain `amqp:`), and Azure
+  Service Bus on test, accept and production: topic subscriptions with SQL
+  filter rules on `lane`, DSN set through environment variables.
+  Applies to crd, oea, trx, iws and zloket.
+  [verified 2026-12-02: config/splits/acerta_apis_<env>, core.extension.yml]
+
+## Logs for investigating incidents
+
+- `rest_log` (contrib) logs every REST resource call in table `rest_log`
+  (status, duration in ms, uri, payload). Enabled in crd, oea, pnp, trx and
+  zloket. Kept 30 days, except crd: 180 days.
+  [verified 2026-12-02: rest_log.settings.yml maximum_lifetime]
+- `dblog` row limit is 1,000,000 in crd, oea, pnp and trx, 10,000 in iws
+  and zloket.
+  [verified 2026-12-02: dblog.settings.yml]
+
+## Local testing
+
+- Every satellite has `bash/updates/update_local.sh`, to run after pulling
+  new code: `ddev exec ./bash/updates/update_local.sh`.
+  [verified 2026-12-02: file exists in all 7, contents not reviewed yet]
+
+## Dependency updates
+
+- The team skill for Drupal, Symfony and npm updates is `drupal-upgrade`
+  in the composer package `acerta/ai-toolkit`, in each project at
+  `vendor/acerta/ai-toolkit/skills/drupal-upgrade/SKILL.md`. Step 3c
+  updates the root `package.json` only, step 3d audits all
+  `package-lock.json` files without changing them.
+  [verified 2026-12-02: vendor/ of crd, trx, oea, pnp] [team candidate]
+- Symfony 8 cannot be installed while `drupal/core-recommended` pins
+  Symfony to 7.4 (`symfony/serializer: ~v7.4.23`), and several packages
+  require `^7.0`. Renovate PRs with Symfony 8 bumps can only go in with a
+  Drupal core upgrade.
+  [verified 2026-12-02 in crd only: composer.lock] [team candidate]
+
+## Pitfalls
+
+- Symfony deprecations (`trigger_deprecation()`, which uses
+  `@trigger_error()`) never reach the watchdog on any environment.
+  `_drupal_error_handler_real()` only logs when
+  `$error_level & error_reporting()` matches, and inside `@` PHP returns
+  4437 (fatal errors only). `error_level: verbose` does not change this.
+  This is Drupal core behaviour, so it applies to every satellite.
+  [verified 2026-12-01: core/includes/errors.inc line 58, test script in
+  the OEA container] [team candidate]
+- PHPStan with `phpstan-deprecation-rules` does not report runtime
+  deprecations that depend on how code is called, such as passing an
+  options array to a Symfony `Constraint` (`Constraint.php` line 122).
+  It only sees code marked `@deprecated`.
+  [verified 2026-12-01 in OEA only: phpstan run on
+  validation/src/Plugin/Validation/Constraint]
+- A Drush listener in a module (`src/Drush/Listeners`) is only added during
+  `ConsoleCommandEvent`, so it never hears that event for the running
+  command. To run code at startup for both web and drush, use the
+  `.module` file: it is loaded in `DrupalKernel::preHandle()`, which Drush
+  also calls.
+  [verified 2026-12-02: drush 13.7.6 DrupalBoot8.php line 206, debug test
+  in OEA] [team candidate]
+- Under drush the active error handler is not Drupal's but
+  `Drush\Runtime\ErrorHandler`. It writes PHP notices to the drush output,
+  not to the watchdog.
+  [verified 2026-12-02: drush ev in OEA, drush 13.7.6]
+
+## Open questions
+
+- What does `update_local.sh` do exactly, and is it the same everywhere?
