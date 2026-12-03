@@ -107,6 +107,21 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   require `^7.0`. Renovate PRs with Symfony 8 bumps can only go in with a
   Drupal core upgrade.
   [verified 2026-12-02 in crd only: composer.lock] [team candidate]
+- `cweagans/composer-patches` 1.x does not notice when the content of a
+  patch file changes. Delete the package folder and run `composer install`
+  again, otherwise the old patch stays applied.
+  [verified 2026-12-03 in cms only: composer-patches 1.7.3]
+  [team candidate]
+- Removing a module that comes in through composer takes two releases:
+  first uninstall it through `core.extension.yml` (`cim` does the rest),
+  then remove the code. Drupal needs the module code to uninstall it.
+  [verified 2026-12-03: webhook_receiver in crd and iws, DRUPAL-5131]
+  [team candidate]
+- Legacy `allowed_formats` settings in `third_party_settings` only remain
+  on `field_product_description` (product type default) in crd, oea and
+  trx. The core setting there is empty, so allowed_formats 3.0.1 and 3.0.2
+  behave the same.
+  [verified 2026-12-03: config/sync and drush cget]
 
 ## Pitfalls
 
