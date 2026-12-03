@@ -68,6 +68,44 @@ def deployed(root, environment):
     return None
 
 
+def deployed_from_main(repo, environment):
+    """Newest real deploy for a repository (owner/name) that always deploys
+    from main and passes the tag as workflow input, such as contenthub and
+    my-acerta. The deployment record then only says "main", so the tag
+    comes from the log of the deploy job the record points to. Records
+    without a tag there (drush commands, nightly tst builds) only count on
+    tst, like in deployed()."""
+    result = subprocess.run(
+        ["gh", "api", f"repos/{repo}/deployments?environment={environment}&per_page=10"],
+        capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    needs_tag = environment.startswith(("prd", "acc"))
+    for record in json.loads(result.stdout):
+        tag = deployed_tag(repo, record["id"])
+        if tag:
+            sha = subprocess.run(["gh", "api", f"repos/{repo}/commits/{tag}", "-q", ".sha"],
+                                 capture_output=True, text=True).stdout.strip()
+            return {"ref": tag, "sha": sha or tag, "date": record["created_at"][:10]}
+        if not needs_tag:
+            return {"ref": record["ref"], "sha": record["sha"], "date": record["created_at"][:10]}
+    return None
+
+
+def deployed_tag(repo, deployment_id):
+    """The "version" input that the deploy job printed, or None."""
+    statuses = subprocess.run(
+        ["gh", "api", f"repos/{repo}/deployments/{deployment_id}/statuses", "-q", ".[0].target_url"],
+        capture_output=True, text=True).stdout.strip()
+    job = re.search(r"/job/(\d+)$", statuses)
+    if not job:
+        return None
+    log = subprocess.run(["gh", "api", f"repos/{repo}/actions/jobs/{job.group(1)}/logs"],
+                         capture_output=True, text=True).stdout
+    match = re.search(r"^\S+Z\s+version: (\S+)\s*$", log, re.M)
+    return match.group(1) if match and VERSION_TAG.match(match.group(1)) else None
+
+
 def live(root):
     """Environment name and deployment that serve production now: the newest
     of prd and prd-2."""

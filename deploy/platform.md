@@ -73,6 +73,16 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   `acerta_env.py` filters on this.
   [verified 2026-12-01: zloket prd record of "C08b monthly production sales report"]
   [team candidate]
+- contenthub and my-acerta (Drupal sites of other teams, only checked by
+  `security-facts.py`) start their acc and prd deploys from `main` with the
+  tag as `version` input. Their deployment record then says `ref: main`
+  with the `main` commit of that moment, not the tag commit (my-acerta prd:
+  record `e15bc0b2`, tag 2.10.2 is `c86bdcb0`). The running tag is only in
+  the log of the deploy job the record links to; `deployed_from_main()` in
+  `acerta_env.py` reads it there. Environments: `prd`, `acc`, `tst`, `dev`,
+  `devtst`, no `-2`.
+  [verified 2026-12-03: my-acerta deploy-prd.yml, run 44741202886,
+  contenthub deploy job logs]
 - The local checkout runs far ahead of production (trx: 219 commits ahead of
   the prd-2 tag on 2026-12-01). [verified 2026-12-01: deploy-facts.py trx --envs]
 
