@@ -31,7 +31,7 @@ SECURITY = Path.home() / "security"
 RISK_TONE = {"Highly critical": "red", "Critical": "orange", "Moderately critical": "amber",
              "Less critical": "blue", "Not critical": "green", "none": "green"}
 # Sub sections that are long and rarely needed start folded.
-FOLDED = ("Board", "Advisories in the feed", "Other failed runs", "Branches")
+FOLDED = ("Board", "Other failed runs", "Branches")
 
 
 def load(script):
@@ -47,10 +47,10 @@ def load(script):
 def security_data():
     security = load("security-facts")
     report, lines, checked = security.write_report(satellites() + security.OTHER_TEAMS, 14)
-    # Tables first, the long list of advisories in the feed last.
-    tables = next(i for i, line in enumerate(lines) if line.startswith("\n## Environments"))
-    shown = [f"Full report: [{report.name}](security/{report.name})\n", lines[0], *lines[tables:],
-             "\n## Advisories in the feed\n", *lines[1:tables]]
+    # The site matrix replaces the environment table, and the full report
+    # holds the list of advisories, so only the branch table stays.
+    branches = next(i for i, line in enumerate(lines) if line.startswith("\n## Branches"))
+    shown = [f"Full report: [{report.name}](security/{report.name})\n", lines[0], *lines[branches:]]
     return shown, checked, security.OTHER_TEAMS
 
 
@@ -177,13 +177,11 @@ def tiles(data):
     checked = [] if isinstance(data["security"], Exception) else data["security"][1]
     live = list(live_results(checked))
     exploited = sum(1 for _, hits in live if any(a.get("exploited") for a in hits))
-    critical = sum(1 for _, hits in live if hits and hits[0]["risk"] in ("Highly critical", "Critical"))
     prs = items_under(lines("github"), "My open pull requests")
     failing_prs = sum(1 for p in prs if "failing" in p)
     uncommitted = sum(1 for line in lines("local") if line.startswith("- ") and "uncommitted" in line)
     found = [
         ("Live met misbruikt lek", exploited, "bad", "security"),
-        ("Live met (Highly) critical", critical, "bad", "security"),
         ("Mislukte runs op main", len(items_under(lines("github"), "Failed runs on main")), "bad", "github"),
         ("Mijn open PR's", len(prs), "info", "github"),
         ("PR's met falende checks", failing_prs, "bad", "github"),
@@ -195,6 +193,66 @@ def tiles(data):
         f'<a class="tile {tone if number else "ok"}" href="#{anchor}">'
         f'<span class="number">{number}</span><span class="label">{label}</span></a>'
         for label, number, tone, anchor in found)
+
+
+def actions(data):
+    """The short list at the top: what needs David today. One line per
+    problem, grouped, so a problem on eight sites stays one line."""
+    def lines(key):
+        return [] if isinstance(data[key], Exception) else data[key]
+
+    found = []  # (tone, tab, markdown)
+    if not isinstance(data["security"], Exception):
+        _, checked, other_teams = data["security"]
+        per_advisory = {}
+        for name, hits in live_results(checked):
+            if name in other_teams:
+                if hits:
+                    ids = ", ".join(a["id"] for a in hits)
+                    found.append(("warn", "security", f"**{name}** (ander team) heeft live {ids}: melden aan het team"))
+                continue
+            for a in hits:
+                if a.get("exploited") or a["risk"] in ("Highly critical", "Critical"):
+                    per_advisory.setdefault((a["id"], a["risk"], bool(a.get("exploited")), a.get("link")), []).append(name)
+        exploited = {k: v for k, v in per_advisory.items() if k[2]}
+        for (advisory, _, _, link), sites in sorted(exploited.items()):
+            found.append(("bad", "security", f"[{advisory}]({link}) wordt misbruikt en staat nog live op: "
+                                             f"{', '.join(sites)}"))
+        others = {k: v for k, v in per_advisory.items() if not k[2]}
+        if others:
+            sites = sorted({site for names in others.values() for site in names})
+            found.append(("warn", "security", f"Nog {len(others)} andere (Highly) critical advisories live, "
+                                              f"op: {', '.join(sites)}"))
+
+    failed = {}
+    for line in items_under(lines("github"), "Failed runs on main"):
+        failed.setdefault(line[2:].split(":", 1)[0], []).append(line)
+    if failed:
+        sites = ", ".join(f"{site} ({len(runs)})" for site, runs in sorted(failed.items()))
+        found.append(("bad", "github", f"Mislukte runs op main: {sites}"))
+
+    failing = [re.match(r"- (\[[^\]]+\]\([^)]+\))", p).group(1)
+               for p in items_under(lines("github"), "My open pull requests") if "failing" in p]
+    if failing:
+        found.append(("bad", "github", f"Mijn PR's met falende checks: {', '.join(failing)}"))
+
+    for ticket in items_under(lines("jira"), "My tickets"):
+        days = re.search(r"\((\d+) wd\)", ticket)
+        if days and int(days.group(1)) >= standup.STUCK_AFTER_WORKDAYS:
+            found.append(("warn", "jira", f"Mijn ticket staat {days.group(1)} werkdagen stil: {ticket[2:]}"))
+
+    for line in lines("local"):
+        unpushed = re.match(r"- \*\*(.+?)\*\*.*?(\d+) unpushed", line)
+        if unpushed:
+            found.append(("info", "local", f"**{unpushed.group(1)}**: {unpushed.group(2)} commits niet gepusht"))
+
+    if not found:
+        return '<p class="calm">Niets dringends. Mooi zo.</p>'
+    # Red first, then orange, then blue.
+    found.sort(key=lambda item: ["bad", "warn", "info"].index(item[0]))
+    return '<ul class="actions">' + "".join(
+        f'<li class="{tone}">{with_badges("<span>" + inline(text) + "</span>")}'
+        f'<a class="more" href="#{tab}">details</a></li>' for tone, tab, text in found) + "</ul>"
 
 
 def env_cell(result):
@@ -229,26 +287,26 @@ def matrix(checked, other_teams):
             '<th>Test</th><th>Andere productie (niet live)</th></tr>' + "".join(rows) + "</table></div>")
 
 
-CARDS = [("security", "Security"), ("deploys", "Deploys per omgeving"), ("github", "GitHub"),
-         ("jira", "Jira sprint"), ("mywork", "Mijn werk"), ("local", "Lokaal werk")]
+TABS = [("security", "Security"), ("deploys", "Deploys"), ("github", "GitHub"),
+        ("jira", "Jira sprint"), ("mywork", "Mijn werk"), ("local", "Lokaal werk")]
 
 
-def card(key, title, value):
+def tab_body(key, value):
     if isinstance(value, Exception):
-        body = f'<p class="error">Kon niet laden: {html.escape(str(value))}</p>'
-    else:
-        body = with_badges(to_html(value[0] if key == "security" else value))
-    return f'<section class="card" id="{key}"><h2>{title}</h2>{body}</section>'
+        return f'<p class="error">Kon niet laden: {html.escape(str(value))}</p>'
+    body = with_badges(to_html(value[0] if key == "security" else value))
+    if key == "security":
+        body = matrix(value[1], value[2]) + body
+    return body
 
 
 def page(data):
     built = datetime.now()
-    security = data["security"]
-    top = ("" if isinstance(security, Exception) else
-           f'<section class="card wide" id="matrix"><h2>Security per site en omgeving</h2>'
-           f'{matrix(security[1], security[2])}</section>')
-    cards = "".join(card(key, title, data[key]) for key, title in CARDS)
-    nav = "".join(f'<a href="#{key}">{title}</a>' for key, title in CARDS)
+    today = (f'<section class="tab" data-tab="vandaag"><div class="tiles">{tiles(data)}</div>'
+             f'<div class="card"><h2>Wat vraagt aandacht</h2>{actions(data)}</div></section>')
+    tabs = "".join(f'<section class="tab" data-tab="{key}"><div class="card">{tab_body(key, data[key])}</div></section>'
+                   for key, _ in TABS)
+    nav = "".join(f'<a href="#{key}">{title}</a>' for key, title in [("vandaag", "Vandaag"), *TABS])
     return f"""<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta http-equiv="refresh" content="600">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -259,9 +317,18 @@ def page(data):
   <nav>{nav}</nav>
   <div class="age" id="age" data-built="{built.isoformat()}">{built:%H:%M}</div>
 </header>
-<div class="tiles">{tiles(data)}</div>
-<main>{top}{cards}</main>
+<main>{today}{tabs}</main>
 <script>
+// One tab at a time. The tab sits in the address, so a reload keeps it.
+// Tabs use data-tab, not id, so the browser does not jump to them.
+function show() {{
+  const wanted = location.hash.slice(1) || "vandaag";
+  const tab = document.querySelector(`[data-tab="${{wanted}}"]`) ? wanted : "vandaag";
+  document.querySelectorAll(".tab").forEach(t => t.hidden = t.dataset.tab !== tab);
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("active", a.hash === "#" + tab));
+}}
+addEventListener("hashchange", show);
+show();
 const age = document.getElementById("age");
 const built = new Date(age.dataset.built);
 function tick() {{
@@ -294,7 +361,7 @@ nav a { color: var(--muted); padding: 4px 10px; border-radius: 999px; border: 1p
 nav a:hover { color: var(--text); border-color: #8f7bff; text-decoration: none; }
 .age { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .age.stale { color: var(--amber); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 20px 28px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .tile { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px;
   background: var(--card); border: 1px solid var(--line); color: var(--text); transition: transform .15s; }
 .tile:hover { transform: translateY(-2px); text-decoration: none; }
@@ -303,7 +370,15 @@ nav a:hover { color: var(--text); border-color: #8f7bff; text-decoration: none; 
 .tile.bad { border-color: #ff5c7a66; box-shadow: 0 0 24px #ff5c7a22; } .tile.bad .number { color: var(--red); }
 .tile.warn .number { color: var(--amber); } .tile.info .number { color: var(--blue); }
 .tile.ok .number { color: var(--green); }
-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)); gap: 16px; padding: 20px 28px 40px; }
+main { max-width: 1400px; margin: 0 auto; padding: 20px 28px 40px; }
+nav a.active { color: var(--text); border-color: #8f7bff; background: #8f7bff22; }
+.actions { list-style: none; padding: 0; margin: 0; }
+.actions li { display: flex; justify-content: space-between; gap: 16px; align-items: baseline;
+  padding: 10px 12px; margin: 6px 0; border-radius: 10px; background: #ffffff06; border-left: 3px solid var(--grey); }
+.actions li.bad { border-left-color: var(--red); } .actions li.warn { border-left-color: var(--amber); }
+.actions li.info { border-left-color: var(--blue); }
+.actions .more { font-size: 12px; white-space: nowrap; color: var(--muted); }
+.calm { color: var(--green); font-size: 16px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; min-width: 0;
   scroll-margin-top: 80px; }
 .card.wide { grid-column: 1 / -1; }

@@ -41,6 +41,29 @@ Systems checked: none.
 - The satellites run on the AKS clusters `aks-ace-acc-iwsz` and
   `aks-ace-prd-iwsz`.
   [hypothesis: named on https://acerta.atlassian.net/wiki/spaces/IPOSTEAM/pages/1489797141, not seen in code yet]
+- Production hostnames per satellite (internal / public):
+  trx `oeb(-v2).prd.iwsz.acerta.io` / `clientaccess.acerta.be`,
+  oea `oea(-v2)` / `oea.acerta.be`, crd `crd(-v2)` / `crd.acerta.be`,
+  zloket `zloket-v1`, `zloket-v2` / `zelfstandigenloket.be`,
+  pnp `pnpapi(-v2)` / `pnpapi.cbc.acerta.be`,
+  cms `cbc` / `labelcms.acerta.be`,
+  activity-api `activityapi` / `activityapi.cbc.acerta.be`,
+  iws `iws-v1`, `iws-v2`, no public hostname. The `*.cbc.acerta.be` names
+  sit two levels deep, so a `*.acerta.be` wildcard certificate does not
+  cover them.
+  [verified 2026-12-03: helm/values-prd*.yaml of all 8 projects]
+  [team candidate]
+
+## Maintenance
+
+- Infrastructure announces the production maintenance weekend per month
+  under a Jira release `TRELOS<yymmdd>` (for example `TRELOS261205`).
+  On Saturday from 17:00 all servers are down. Changes that matter for
+  the satellites: AKS patching or node-pool upgrades of the iwsz cluster,
+  `*.acerta.be` certificates, F5 (SNAT, certificates), Front Door and WAF
+  policies.
+  [verified 2026-12-03: announcement mail December 2026, given by David]
+  [hypothesis: same pattern every month]
 
 ## Open questions
 

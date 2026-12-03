@@ -99,7 +99,8 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
 - `docker/cypress/Dockerfile` runs `npm ci` itself, so the Cypress version
   in CI comes from `package-lock.json`, not from the image tag
   `cypress/included:<version>`. A small difference between the two is fine.
-  [verified 2026-12-03: oea/docker/cypress/Dockerfile] [team candidate]
+  [verified 2026-12-03: oea/docker/cypress/Dockerfile before DRUPAL-5044,
+  same file in crd] [team candidate]
 - ddev runs Node 18 in crd, oea, pnp and zloket, Node 22 in cms and iws.
   Cypress 15.21 and 16 need Node 20 or higher, so `npm ci` shows
   EBADENGINE warnings there. Cypress itself runs on its own bundled Node.

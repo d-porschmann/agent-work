@@ -24,6 +24,14 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   `{{api_crd_base_uri}}/api/v1/`. The real URL per environment comes from
   the `acerta_apis_<env>` config splits.
   [verified 2026-12-01: config/sync/crd_api_client.client.yml, config/splits]
+- Upselling tiles: `<acerta-upselling-tiles>` is in the MyAcerta `main.js`
+  that `acerta_webcomponent` already loads (inputs `language`, `appid`,
+  `defaultCollapsed`). It calls `/myacerta/api/upselling-tiles?lang&referer
+  &app-id` without a token, referer is `location.pathname + hash`. Old TRX
+  uses `app-id=TRX` with page `/TRX/summary`. New TRX runs under `/TRXO` on
+  the same host, so it needs its own tile groups (or app regex) in MyAcerta.
+  [verified 2026-12-03: main.js on acerta-cdn.be, live API call,
+  helm/templates-prd-2/http_route.yaml] [team candidate]
 
 ## Queues and messages
 
