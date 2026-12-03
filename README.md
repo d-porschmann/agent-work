@@ -54,6 +54,8 @@ current agent in plain text to use a subagent.
 | `bin/module-facts.py [<module>] [--drift] [--remote \| --env live]` | Which shared module runs where, in which version |
 | `bin/acerta_env.py` | Shared helper: real deploys per environment from GitHub deployment records |
 | `bin/standup.py` | Morning report in `~/standup/<date>.md`, runs on working days at 8:30 |
+| `bin/dashboard.py` | Personal dashboard `~/dashboard/index.html`: security, deploys, GitHub, Jira, local work. Reuses the sections of the scripts above, runs every hour on working days |
+| `bin/dashboard-serve.py [--ensure]` | Serves the dashboard on http://localhost:8765 (127.0.0.1 only). `--ensure` starts it in the background, called from `~/.zshrc` and the dashboard job |
 | `modules/<module>.md` | Knowledge per shared module, structure in `modules/_template.md` |
 | `opencode/skills/standup` | Summarizes the standup report and proposes today's focus |
 | `opencode/skills/update-projecten` | Updates all projects in `~/projects` |
@@ -93,6 +95,9 @@ facts script when part of the knowledge can be read from files.
 - The security job is an OpenCode automation too (shell, no AI): Wednesdays
   at 20:00 Europe/Brussels, runs `bin/security-facts.py`. It only writes a
   report, it never patches.
+- The dashboard job is an OpenCode automation (shell, no AI): working days
+  every hour from 8:00 to 18:00 Europe/Brussels, runs `bin/dashboard.py`.
+  It also refreshes `~/security/<date>.md`. Created from `~/projects`.
 - The security feed job is an OpenCode automation (code, no AI unless
   something is new): every 15 minutes it reads the drupal.org core, contrib
   and PSA feeds. Only for a new item it starts the `security` agent, which

@@ -126,48 +126,56 @@ def branch_rows(name, results):
         yield f"| {name} | {result['shown']} | {result['core'] or '?'} | {len(ids)} | {', '.join(ids[:6]) or '-'} |"
 
 
+def summary(checked, feed, days):
+    """The top of the report: the feed, and one row per environment and
+    branch. The dashboard shows only this part."""
+    feed_ids = {a["id"] for a in feed}
+    newest = max((a["date"] for a in feed), default="-")
+    lines = [f"Other teams, report only, advisories of {newest} only: {', '.join(OTHER_TEAMS)}.\n",
+             f"Feed window: last {days} days. New in that window:\n"]
+    for a in feed:
+        mark = ", exploited" if a["exploited"] else ""
+        lines.append(f"- [{a['id']}]({a['link']}) {a['date']}, {a['risk']}{mark}: {a['title']}")
+    lines += ["\n## Environments (Drupal advisories only)\n",
+              "| Project | Environment | Core | Worst risk | Exploited | New in window |",
+              "|---|---|---|---|---|---|"]
+    for name, _, results in checked:
+        lines += summary_rows(name, results, feed_ids)
+    lines += ["\n## Branches: is the fix waiting for a release?\n",
+              "| Project | Branch | Core | Open Drupal advisories | First few |",
+              "|---|---|---|---|---|"]
+    for name, _, results in checked:
+        lines += branch_rows(name, results)
+    return lines
+
+
+def write_report(names, days):
+    """Check the sites and write ~/security/<date>.md. Returns the path,
+    the summary lines and the results per site (name, root, results)."""
+    sa = load_sa_check()
+    feed = sa.feed_advisories(days)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        checked = list(pool.map(lambda name: check_project(sa, name, feed), names))
+
+    lines = summary(checked, feed, days)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        for _, root, results in checked:
+            sa.print_markdown(root, results, feed, days)
+
+    OUTPUT.mkdir(exist_ok=True)
+    report = OUTPUT / f"{date.today()}.md"
+    report.write_text("\n".join([f"# Security report {date.today()}\n", *lines, ""]) + "\n" + out.getvalue())
+    return report, lines, checked
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("projects", nargs="*")
     parser.add_argument("--days", type=int, default=14)
     args = parser.parse_args()
-
-    sa = load_sa_check()
-    feed = sa.feed_advisories(args.days)
-    feed_ids = {a["id"] for a in feed}
-    names = args.projects or satellites() + OTHER_TEAMS
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        checked = list(pool.map(lambda name: check_project(sa, name, feed), names))
-
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        print(f"# Security report {date.today()}\n")
-        newest = max((a["date"] for a in feed), default="-")
-        print(f"Other teams, report only, advisories of {newest} only: {', '.join(OTHER_TEAMS)}.\n")
-        print(f"Feed window: last {args.days} days. New in that window:\n")
-        for a in feed:
-            mark = ", exploited" if a["exploited"] else ""
-            print(f"- [{a['id']}]({a['link']}) {a['date']}, {a['risk']}{mark}: {a['title']}")
-        print("\n## Environments (Drupal advisories only)\n")
-        print("| Project | Environment | Core | Worst risk | Exploited | New in window |")
-        print("|---|---|---|---|---|---|")
-        for name, _, results in checked:
-            for row in summary_rows(name, results, feed_ids):
-                print(row)
-        print("\n## Branches: is the fix waiting for a release?\n")
-        print("| Project | Branch | Core | Open Drupal advisories | First few |")
-        print("|---|---|---|---|---|")
-        for name, _, results in checked:
-            for row in branch_rows(name, results):
-                print(row)
-        print()
-        for _, root, results in checked:
-            sa.print_markdown(root, results, feed, args.days)
-
-    OUTPUT.mkdir(exist_ok=True)
-    report = OUTPUT / f"{date.today()}.md"
-    report.write_text(out.getvalue())
+    report, _, _ = write_report(args.projects or satellites() + OTHER_TEAMS, args.days)
     print(report)
 
 

@@ -94,6 +94,27 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   first, then `ddev import-db --file=<file>.sql.gz`, then `ddev dupdate`.
   [verified 2026-12-02: zloket dump, given by David]
 
+## Cypress
+
+- `docker/cypress/Dockerfile` runs `npm ci` itself, so the Cypress version
+  in CI comes from `package-lock.json`, not from the image tag
+  `cypress/included:<version>`. A small difference between the two is fine.
+  [verified 2026-12-03: oea/docker/cypress/Dockerfile] [team candidate]
+- ddev runs Node 18 in crd, oea, pnp and zloket, Node 22 in cms and iws.
+  Cypress 15.21 and 16 need Node 20 or higher, so `npm ci` shows
+  EBADENGINE warnings there. Cypress itself runs on its own bundled Node.
+  [verified 2026-12-03: ddev exec node -v, npm view cypress engines]
+- The Cypress cronjob in `aks-helm-charts-drupal` (`kubernetes-1.44.0`,
+  also older tags) sets `CYPRESS_TAGS` but checks `CYPRESS_INCLUDE_TAGS`.
+  A tag from A05 or C03 never arrives, every run executes all tests.
+  [verified 2026-12-03: templates/cronjob_cypress.yaml lines 54 and 63]
+  [team candidate]
+- Tags in Cypress: iwp-testing uses `@cypress/grep` (`--expose grepTags`
+  in its own workflow). crd used `cypress-tags` without any tagged test,
+  removed in DRUPAL-5131.
+  [verified 2026-12-03: iwp-testing package.json and execute-tests.yaml,
+  crd commit 063aaaa4d]
+
 ## Dependency updates
 
 - The team skill for Drupal, Symfony and npm updates is `drupal-upgrade`
@@ -122,6 +143,18 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
   trx. The core setting there is empty, so allowed_formats 3.0.1 and 3.0.2
   behave the same.
   [verified 2026-12-03: config/sync and drush cget]
+- npm security fixes without major bumps: `ddev exec npm audit fix
+  --package-lock-only`, never `--force`. Only the lock changes, npm also
+  updates a `yarn.lock` next to it (activity-api). A lock in format v1
+  (iws) gets rewritten to v3, which gives a big diff.
+  [verified 2026-12-03: DRUPAL-5131] [team candidate]
+- iws and zloket v2 (`develop-2`) run Symfony 6.4 on an old Drupal core
+  (10.6.1 and 10.3.1). Updating only `symfony/*` fails there:
+  `drupal/core-recommended` pins a `symfony/polyfill-intl-idn` that
+  composer blocks because of a security advisory. Update Drupal core
+  first. Their v1 production runs core 10.6.21.
+  [verified 2026-12-03: composer update --dry-run in iws and zloket,
+  composer.lock of the prd tags]
 
 ## Pitfalls
 
