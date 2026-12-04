@@ -74,6 +74,12 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
 - `dblog` row limit is 1,000,000 in crd, oea, pnp and trx, 10,000 in iws
   and zloket.
   [verified 2026-12-02: dblog.settings.yml]
+- In CRD `rest_log`, prefer searching by `id` or a narrow `created`
+  window. An open period with `request_uri LIKE '%...%'` can't use an
+  index and is very slow on production (a 3-day window did finish, after
+  a long wait). Leave `request_header` and `request_cookie` out of the
+  output, they can hold tokens.
+  [verified 2026-12-03: CRD prd-2]
 
 ## Local testing
 

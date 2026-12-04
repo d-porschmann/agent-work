@@ -42,8 +42,23 @@ Status per entry: `[verified YYYY-MM-DD: <source>]` or `[hypothesis]`.
 ## Flows and forms
 
 - No webforms in `config/sync`. [verified 2026-12-01: site-facts.py]
+- "Submit request" is the Drupal form `TrxFinalizeButtonForm` in
+  `trx_registration`, not Angular. The button looks at `field_crd_state` of
+  the registration, the click at the Commerce order (transition `place`).
+  After `place`, `RequestStateChangeSubscriber` (`crd_frontend_registration`)
+  sets the registration to `NEW`, and saving it sends it to CRD.
+  [verified 2026-12-03: TrxFinalizeButtonForm.php,
+  RequestStateChangeSubscriber.php 6.0.8] [team candidate]
 
 ## Pitfalls
+
+- CRD `crd_request.field_comments` is a `string` of at most 255
+  characters, TRX `registration.field_comments` is a `string_long`.
+  Browsers send a line break in a textarea as `\r\n`, so 255 characters in
+  the browser can be more on the server. CRD then answers 400 and the
+  request stays in draft (DRUPAL-5127).
+  [verified 2026-12-03: field storage config in crd and trx, rest_log on
+  crd prd-2] [team candidate]
 
 ## Open questions
 

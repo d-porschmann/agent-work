@@ -18,6 +18,9 @@ picks this up.
 Because `~/projects/.opencode` is a symlink, the background service does
 not always notice new files in it. Run `/reload` in OpenCode after adding an
 agent or skill. Check with `opencode debug agents` from a project folder.
+Changing an existing agent file needs `/reload` too: a subagent kept its
+old `permissions` until then, while `opencode run --standalone` already
+used the new ones. [verified 2026-12-04: phpstorm permissions of infra]
 
 Agents with `mode: all` can also be started by another agent as a subagent.
 The subagent keeps its own permissions, so a read-only agent stays read
@@ -112,6 +115,9 @@ facts script when part of the knowledge can be read from files.
 - The deploy agent cannot do any of that at all, and can only write in
   `deploy/`. Verified on 2026-12-01 with `opencode run --auto`.
 - The satellite agent can only write in `sites/`.
+- The read only agents (deploy, infra, security, satellite) only get the
+  PhpStorm debugger tools that read. Stepping, evaluating and changing
+  breakpoints is denied, see `~/agent-system/skills/phpstorm-debug`.
 
 ## Relation to the team toolkit
 

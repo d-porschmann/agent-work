@@ -10,6 +10,26 @@ permissions:
   - action: edit
     resource: "~/agent-work/sites/**"
     effect: ask
+  # PhpStorm debugger: only the tools that read. Stepping, evaluating and
+  # changing breakpoints or sessions can run code. Later rules win.
+  - action: "phpstorm_*"
+    resource: "*"
+    effect: deny
+  - action: phpstorm_breakpoint_list
+    resource: "*"
+    effect: allow
+  - action: phpstorm_session_list
+    resource: "*"
+    effect: allow
+  - action: phpstorm_debug_snapshot
+    resource: "*"
+    effect: allow
+  - action: phpstorm_debug_variable_detail
+    resource: "*"
+    effect: allow
+  - action: phpstorm_debug_console
+    resource: "*"
+    effect: allow
 ---
 
 # Satellite expert

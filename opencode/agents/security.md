@@ -18,6 +18,26 @@ permissions:
   - action: edit
     resource: "~/security/*-briefing.md"
     effect: allow
+  # PhpStorm debugger: only the tools that read. Stepping, evaluating and
+  # changing breakpoints or sessions can run code. Later rules win.
+  - action: "phpstorm_*"
+    resource: "*"
+    effect: deny
+  - action: phpstorm_breakpoint_list
+    resource: "*"
+    effect: allow
+  - action: phpstorm_session_list
+    resource: "*"
+    effect: allow
+  - action: phpstorm_debug_snapshot
+    resource: "*"
+    effect: allow
+  - action: phpstorm_debug_variable_detail
+    resource: "*"
+    effect: allow
+  - action: phpstorm_debug_console
+    resource: "*"
+    effect: allow
   # Shell: ask by default, allow known read commands, then block anything
   # that commits, deploys or changes a remote. Later rules win.
   - action: shell
